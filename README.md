@@ -21,7 +21,7 @@ Written findings (data-quality register, LLM write-up, strategy, AI log): **[fin
 Requires Python 3.10-3.12 (tested on 3.11). No Docker, no cloud, no credentials.
 
 ```bash
-git clone <this repo> carrum && cd carrum          # or unzip, then cd into the folder
+git clone https://github.com/KhyatiBhatt15/carrum-staff-ae-take-home.git carrum && cd carrum
 
 python3 -m venv .venv
 source .venv/bin/activate
