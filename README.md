@@ -18,12 +18,15 @@ Written findings (data-quality register, LLM write-up, strategy, AI log): **[fin
 
 ## Run it (macOS / Linux)
 
-Requires Python 3.10-3.12 (tested on 3.11). No Docker, no cloud, no credentials.
+Requires Python 3.10-3.12 (tested on 3.11). **Not 3.14:** duckdb 1.3.2 has no build for it, so
+create the environment with `python3.12` explicitly rather than plain `python3` (which on a recent
+Homebrew install may be 3.14). No Docker, no cloud, no credentials.
 
 ```bash
 git clone https://github.com/KhyatiBhatt15/carrum-staff-ae-take-home.git carrum && cd carrum
 
-python3 -m venv .venv
+brew install python@3.12                           # only if python3.12 is not installed
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt                    # dbt-core 1.10.23, dbt-duckdb 1.9.6, duckdb 1.3.2
 
