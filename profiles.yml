@@ -1,0 +1,9 @@
+# dbt looks for profiles.yml in the current working directory first, so running
+# dbt from the repo root uses this file with no extra flags.
+carrum:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: carrum.duckdb   # single local DuckDB file, created in the repo root
+      threads: 4

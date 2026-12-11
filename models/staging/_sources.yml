@@ -1,0 +1,62 @@
+version: 2
+
+# Raw CSVs are read in place by DuckDB (dbt-duckdb external sources).
+# Every column is read as VARCHAR (all_varchar=true) on purpose: the extracts contain
+# mixed date formats (2026-05-03 vs 05/03/2026), mixed month formats (2026-05, 2026-5,
+# 04/2026) and floats-as-text. Letting DuckDB auto-detect types would either fail or
+# silently coerce. Typing happens once, explicitly, in staging.
+# Paths are relative to the repo root: run dbt from the repo root.
+
+sources:
+  - name: salesforce
+    description: Salesforce CRM extract (employer accounts and benefit programs).
+    meta:
+      external_location: "read_csv('data/{name}.csv', header=true, all_varchar=true)"
+    tables:
+      - name: salesforce_accounts
+        description: Employer client accounts. Some are subsidiaries/unions of a parent account.
+        columns:
+          - name: account_id
+            data_tests: [not_null, unique]
+      - name: salesforce_programs
+        description: One row per employer benefit program.
+        columns:
+          - name: program_id
+            data_tests: [not_null, unique]
+
+  - name: contracts
+    description: Contracting system extract (fee terms).
+    meta:
+      external_location: "read_csv('data/{name}.csv', header=true, all_varchar=true)"
+    tables:
+      - name: contract_fee_schedule
+        description: Contract fee lines. fee_type is CASE_RATE or PLATFORM_FEE.
+        columns:
+          - name: fee_id
+            data_tests: [not_null, unique]
+
+  - name: care_platform
+    description: Care platform episode status log, extracted 2026-06-30.
+    meta:
+      external_location: "read_csv('data/{name}.csv', header=true, all_varchar=true)"
+    tables:
+      - name: care_platform_episodes
+        description: One row per episode status change (append-only log). Not unique on episode_id.
+        columns:
+          - name: episode_id
+            data_tests: [not_null]
+
+  - name: netsuite
+    description: NetSuite billing adjustments posted by Finance.
+    meta:
+      external_location: "read_csv('data/{name}.csv', header=true, all_varchar=true)"
+    tables:
+      - name: netsuite_billing_adjustments
+        description: Credit memos, guarantee credits/true-ups and fees, at program x billing month.
+        columns:
+          - name: memo_id
+            data_tests:
+              - not_null
+              - unique:
+                  config:
+                    severity: warn   # known exact duplicate (CM-10491); removed in int_billing_adjustments__deduped

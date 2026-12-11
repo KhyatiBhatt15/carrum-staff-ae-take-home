@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: int_billing_adjustments__deduped
+    description: "Grain: one row per memo_id (exact duplicate rows removed)."
+    config:
+      group: finance_revenue
+      access: protected
+    columns:
+      - name: memo_id
+        description: Unique after removing exact duplicates. A memo_id repeated with DIFFERENT values would be ambiguous and fails the build.
+        data_tests: [unique, not_null]
+

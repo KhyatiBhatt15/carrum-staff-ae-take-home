@@ -1,0 +1,44 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: dim_programs
+  description: 'GRAIN: one row per Salesforce program, with owning account and rolled-up employer.'
+  config:
+    group: data_platform
+    access: public
+  columns:
+  - name: program_id
+    data_tests:
+    - unique
+    - not_null
+    description: Salesforce program id (e.g. PRG-201).
+  - name: program_name
+    description: Salesforce program name.
+  - name: service_line
+    description: Orthopedics & Spine | Bariatric | Oncology | Cardiac.
+  - name: tpa_name
+    description: Third-party administrator.
+  - name: go_live_date
+    description: Program go-live.
+  - name: term_end_date
+    description: Program term end (proxy for the renewal date; no renewal data exists).
+  - name: account_id
+    description: Salesforce account that owns the program (may be a child of the employer).
+  - name: account_name
+    description: Name of the owning Salesforce account.
+  - name: employer_id
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_employers')
+          field: employer_id
+    description: Ultimate parent Salesforce account id (the employer). Join key to dim_employers.
+  - name: employer_name
+    description: Employer display name (ultimate parent account name). One employer = one line.
+

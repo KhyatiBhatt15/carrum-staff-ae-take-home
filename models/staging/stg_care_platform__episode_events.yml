@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: stg_care_platform__episode_events
+    description: "Grain: one row per raw status-change record (1:1 with the source, duplicates included)."
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: episode_event_hash
+        description: md5 of all raw columns. Identical hash = exact duplicate row.
+        data_tests: [not_null]
+      - name: episode_id
+        data_tests: [not_null]
+      - name: fee_id
+        description: Fee line pricing the episode. FEE-999 (test rows) is not in the fee schedule.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_contracts__fee_schedule'), field: fee_id}
+              config:
+                severity: error
+                warn_if: ">0"
+                error_if: ">50"   # 15 known test rows today; a jump means the fee mapping broke
+      - name: episode_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['REFERRED', 'SCHEDULED', 'COMPLETED', 'CANCELLED']}
+      - name: surgery_date
+        description: Parsed from ISO or MM/DD/YYYY. Null when blank in source (5 rows).
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+      - name: record_updated_at
+        data_tests: [not_null]
+

@@ -1,0 +1,56 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: dim_fee_lines
+  description: 'GRAIN: one row per contract fee line (fee_id) with normalized discount and owning employer.'
+  config:
+    group: data_platform
+    access: public
+  columns:
+  - name: fee_id
+    data_tests:
+    - unique
+    - not_null
+    description: Contract fee line id (e.g. FEE-301).
+  - name: fee_type
+    description: CASE_RATE (per completed episode) or PLATFORM_FEE (per effective month).
+  - name: program_id
+    description: Salesforce program id (e.g. PRG-201).
+  - name: program_name
+    description: Salesforce program name.
+  - name: service_line
+    description: Orthopedics & Spine | Bariatric | Oncology | Cardiac.
+  - name: employer_id
+    description: Ultimate parent Salesforce account id (the employer). Join key to dim_employers.
+  - name: employer_name
+    description: Employer display name (ultimate parent account name). One employer = one line.
+  - name: rate
+    description: 'Contract rate before discount: per completed episode (CASE_RATE) or per calendar month (PLATFORM_FEE). The source has no unit field; "per month" for platform fees is an assumption taken from the brief (see marts.dq_issue_register E24).'
+  - name: discount_pct_raw
+    description: Discount exactly as entered (mixed scales).
+  - name: discount_rate
+    description: Normalized discount fraction used in all revenue math.
+  - name: discount_entry_format
+    description: fraction | whole_percent_divided_by_100 | blank_treated_as_zero.
+  - name: net_rate
+    description: rate x (1 - discount_rate).
+  - name: projected_episodes
+    description: Projected episodes over the full effective window (case-rate lines only).
+  - name: effective_start
+    description: First day the fee line is in effect.
+  - name: effective_end
+    description: Last day the fee line is in effect.
+  - name: effective_days
+    description: Days in the effective window, inclusive.
+  - name: program_go_live_date
+    description: Salesforce go-live date of the fee line's program.
+  - name: has_program
+    description: False for FEE-390 / FEE-490.
+  - name: starts_before_program_go_live
+    description: Fee line starts before the program went live (FEE-311, FEE-405).
+

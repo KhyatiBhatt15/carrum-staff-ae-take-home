@@ -1,0 +1,33 @@
+# Ownership. Every model belongs to exactly one group (set in its own .yml under config.group).
+# The group owner is who answers for the model and approves changes to it. Owners are given as
+# roles: replace them with named people (and emails) once the team is in place.
+#
+# access (set per model):
+#   public    - marts: anyone may ref() or query them; the stable interface for consumers and LLMs.
+#   protected - staging / intermediate building blocks: any model in this project may ref() them.
+#   private   - internals of one group: only models in the same group may ref() them. dbt fails
+#               the parse if another group depends on them, so revenue internals cannot be reused
+#               (and silently re-defined) elsewhere.
+#
+# Enforcement in review: CODEOWNERS should map each group's files to its owner, with Finance as a
+# required reviewer on finance_revenue. See README "Ownership" and findings.md 4a.
+
+version: 2
+
+groups:
+  - name: finance_revenue
+    owner:
+      name: "Staff Analytics Engineer (owner); Controller, Finance (required sign-off)"
+    # Recognized revenue: fee-line attribution, platform-fee months, adjustments, revenue lines
+    # and the revenue marts. A change here can move the number Finance reports.
+
+  - name: client_success
+    owner:
+      name: "Staff Analytics Engineer (owner); Head of Client Success (required sign-off)"
+    # Pacing / utilization against contracted volume (fct_case_rate_pacing).
+
+  - name: data_platform
+    owner:
+      name: "Staff Analytics Engineer"
+    # Source typing, deduplication, current status, employer roll-up, dimensions, the episode
+    # fact, the data-quality register and build metadata. Shared foundations for both groups above.

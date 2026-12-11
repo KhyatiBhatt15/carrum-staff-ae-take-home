@@ -1,0 +1,103 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: fct_episodes
+  description: 'GRAIN: one row per care episode (episode_id) at its CURRENT status (most recent record). Includes
+    test and excluded episodes, flagged, so counts reconcile to the raw extract. Use for episode counts, procedure/provider
+    mix, status questions.
+
+    '
+  config:
+    group: data_platform
+    access: public
+  columns:
+  - name: episode_id
+    data_tests:
+    - unique
+    - not_null
+    description: Care platform episode id. One row per episode in fct_episodes.
+  - name: member_id
+    description: Synthetic member token.
+  - name: employer_id
+    description: Ultimate parent employer (null if the fee line has no program).
+  - name: employer_name
+    description: Employer display name (ultimate parent account name). One employer = one line.
+  - name: program_id
+    description: Program of the resolved fee line.
+  - name: program_name
+    description: Salesforce program name.
+  - name: service_line
+    description: Orthopedics & Spine | Bariatric | Oncology | Cardiac.
+  - name: fee_id
+    description: Resolved fee line (after remapping FEE-403 -> FEE-306).
+  - name: source_fee_id
+    description: Fee id as received from the care platform.
+  - name: procedure_category
+    description: Procedure (e.g. Total knee replacement).
+  - name: provider_id
+    description: Opaque Center of Excellence/provider code (no names available).
+  - name: surgery_date
+    description: Surgery date (parsed from ISO or MM/DD/YYYY). Null for 5 episodes.
+  - name: invoice_month
+    description: Month populated by the upstream billing job (NOT the reporting month; see dq E11).
+  - name: reporting_month
+    description: Month revenue is reported in = surgery month (invoice_month fallback when surgery_date is blank).
+  - name: reporting_quarter
+    description: Quarter of reporting_month, e.g. '2026-Q2'.
+  - name: reporting_month_source
+    description: surgery_date | invoice_month_fallback | none.
+  - name: current_status
+    description: Status on the most recent record.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - REFERRED
+          - SCHEDULED
+          - COMPLETED
+          - CANCELLED
+  - name: current_status_at
+    description: Timestamp of the most recent status record.
+  - name: is_completed
+    description: current_status = COMPLETED.
+  - name: attribution_status
+    description: attributed | remapped_from_platform_fee_line | excluded_* (why the episode earns no revenue).
+  - name: is_attributable
+    description: Episode is priced on a valid case-rate line of a known program, inside the line's window (test/orphan/out-of-window
+      = false).
+  - name: is_case_revenue_recognized
+    description: True if this episode contributes case revenue.
+  - name: case_rate
+    description: Case rate of the resolved fee line, before discount.
+  - name: discount_rate
+    description: Normalized contract discount as a fraction (0.10 = 10%).
+  - name: case_revenue_gross
+    description: Case rate if COMPLETED (recognized or not), before discount; 0 otherwise.
+  - name: case_revenue_discount
+    description: Discount on case revenue (positive number).
+  - name: case_revenue_net
+    description: Net case revenue at stake if COMPLETED, recognized or not.
+  - name: recognized_case_revenue
+    description: Net case revenue recognized for the episode (0 if not recognized).
+  - name: is_test_record
+    description: TEST-* member / PRV-TEST provider / FEE-999.
+  - name: surgery_date_format
+    description: 'Format surgery_date arrived in: iso | us_mdy | missing.'
+  - name: status_record_count
+    description: Distinct status records for the episode (after removing exact duplicates).
+  - name: exact_duplicate_rows_removed
+    description: Exact duplicate raw rows removed for this episode.
+  - name: was_ever_completed
+    description: Any status record was COMPLETED (even if later CANCELLED).
+  - name: is_completed_then_cancelled
+    description: Episode was COMPLETED and later CANCELLED (earns no revenue).
+  - name: has_record_after_extract_date
+    description: Episode has a status record stamped after the extract date.
+  - name: status_history
+    description: Ordered status sequence, e.g. 'REFERRED > SCHEDULED > COMPLETED'.
+

@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: meta_dataset_facts
+    description: >
+      GRAIN: one row per fact_key. Build facts every answer should respect: as_of_date,
+      extract_date, which months are complete, headline totals. Read before answering.
+    config:
+      group: data_platform
+      access: public
+    columns:
+      - name: fact_key
+        description: >
+          Fact id: as_of_date, extract_date, status_knowledge_cutoff, surgery_date_min, surgery_date_max,
+          complete_revenue_months, episodes_total, employers_total, q2_2026_total_recognized_revenue,
+          currency, built_at.
+        data_tests: [unique, not_null]
+      - name: fact_value
+        description: The value, stored as text for every fact (cast it when comparing dates or numbers).
+      - name: note
+        description: How to use the fact in an answer, and any caveat (for example, July 2026 onward is not actual revenue).
+

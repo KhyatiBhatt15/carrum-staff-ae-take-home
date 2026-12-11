@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: int_revenue_lines
+    description: '{{ doc("int_revenue_lines") }}'
+    config:
+      group: finance_revenue
+      access: private
+    columns:
+      - name: revenue_line_id
+        data_tests: [unique, not_null]
+

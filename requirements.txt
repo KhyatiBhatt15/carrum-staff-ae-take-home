@@ -1,0 +1,4 @@
+# Pinned, tested together on Python 3.11 (Windows) — also valid for macOS/Linux, Python 3.10-3.12.
+dbt-core==1.10.23
+dbt-duckdb==1.9.6
+duckdb==1.3.2

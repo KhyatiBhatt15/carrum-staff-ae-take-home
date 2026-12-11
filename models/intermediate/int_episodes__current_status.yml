@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: int_episodes__current_status
+    description: "Grain: one row per episode_id, at its most recent status record."
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: episode_id
+        data_tests: [unique, not_null]
+

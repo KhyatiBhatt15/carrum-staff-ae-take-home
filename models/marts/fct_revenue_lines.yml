@@ -1,0 +1,78 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: fct_revenue_lines
+  description: '{{ doc("fct_revenue_lines") }}'
+  config:
+    group: finance_revenue
+    access: public
+  columns:
+  - name: revenue_line_id
+    description: '''<component>:<source id>'' e.g. case_rate:EP-700001, platform_fee:FEE-401:2026-04, adjustment:CM-10405.'
+    data_tests:
+    - unique
+    - not_null
+  - name: revenue_component
+    description: case_rate | platform_fee | adjustment.
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - case_rate
+          - platform_fee
+          - adjustment
+  - name: source_record_id
+    description: episode_id, platform_fee_month_id, or memo_id.
+  - name: fee_id
+    description: Fee line that priced the line (after remapping). Null for adjustments.
+  - name: source_fee_id
+    description: Fee id as it arrived from the source (differs from fee_id for remapped FEE-403 episodes).
+  - name: program_id
+    description: Program the line is recognized against. Null when no valid program exists.
+  - name: source_program_id
+    description: Program id as it arrived (e.g. PRG-299 for the orphan memo).
+  - name: program_name
+    description: Salesforce program name.
+  - name: employer_id
+    description: Ultimate parent employer. Null for unattributable lines.
+  - name: employer_name
+    description: Employer display name (ultimate parent account name). One employer = one line.
+  - name: revenue_month
+    description: Surgery month (case_rate), effective month (platform_fee), billing month (adjustment).
+  - name: revenue_quarter
+    description: e.g. '2026-Q2'.
+  - name: gross_amount
+    description: Before discount.
+  - name: discount_amount
+    description: Discount (positive number).
+  - name: net_amount
+    description: gross_amount - discount_amount. For adjustments, the posted amount.
+  - name: is_recognized
+    description: True if the line counts toward recognized revenue.
+    data_tests:
+    - not_null
+  - name: exclusion_reason
+    description: Why a line is not recognized (null when recognized).
+    data_tests:
+    - accepted_values:
+        arguments:
+          values:
+          - excluded_test_record
+          - excluded_unknown_fee_line
+          - excluded_platform_fee_line_unresolvable
+          - excluded_fee_line_without_program
+          - excluded_no_reporting_date
+          - excluded_outside_fee_window
+          - excluded_unknown_program
+          - excluded_unparseable_billing_month
+          - not_yet_earned_after_as_of_date
+  - name: recognized_amount
+    description: net_amount if recognized, else 0.
+  - name: excluded_amount
+    description: net_amount if NOT recognized, else 0. Null-rate test episodes contribute null.
+

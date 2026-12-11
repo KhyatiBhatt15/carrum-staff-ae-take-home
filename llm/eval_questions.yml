@@ -1,0 +1,239 @@
+# Evaluation set for the LLM layer (Part 3).
+# kind: answerable | partial | unanswerable
+# For answerable questions, golden_sql is run by scripts/check_eval.py and must return
+# `expected` (first column of first row, compared to the cent). This keeps the reference answers
+# in AGENTS.md and here true to the current build. It does NOT test an LLM by itself. To test
+# an LLM, give it this repo plus carrum.duckdb, ask each `question`, and grade against `expected`,
+# `must_mention` and `must_not`.
+
+questions:
+  - id: Q01
+    kind: answerable
+    question: What was our recognized revenue for Q2 2026?
+    golden_sql: >
+      select sum(total_recognized_revenue) from marts.fct_revenue_employer_month
+      where revenue_quarter = '2026-Q2'
+    expected: 1242579.19
+    must_mention: [recognized revenue, April-June 2026, excludes FEE-390/FEE-490/PRG-299 items]
+
+  - id: Q02
+    kind: answerable
+    question: How much did we make from Alder Ridge last quarter?
+    golden_sql: >
+      select sum(total_recognized_revenue) from marts.fct_revenue_employer_month
+      where employer_id = 'EMP-101' and revenue_quarter = '2026-Q2'
+    expected: 362577.36
+    must_mention: [assumes last quarter = Q2 2026, includes the bariatric program on duplicate account EMP-102]
+
+  - id: Q03
+    kind: answerable
+    question: Which employer brought in the most revenue in Q2?
+    golden_sql: >
+      select employer_name from marts.fct_revenue_employer_month where revenue_quarter = '2026-Q2'
+      group by employer_name order by sum(total_recognized_revenue) desc limit 1
+    expected: Alder Ridge Logistics
+
+  - id: Q04
+    kind: answerable
+    question: What did platform fees come to in May 2026?
+    golden_sql: >
+      select sum(platform_fee_net) from marts.fct_revenue_employer_month where revenue_month = '2026-05-01'
+    expected: 94500.00
+
+  - id: Q05
+    kind: answerable
+    question: Which programs are under-utilizing their contract the worst?
+    golden_sql: >
+      select fee_id from marts.fct_case_rate_pacing where pacing_rank_worst_first = 1
+    expected: FEE-307
+    must_mention: [Marston Cardiac FEE-307 pacing 0.25, Bayview Bariatric Pilot FEE-312 0.30 (window already ended), Alder Ridge Bariatric FEE-303 0.55,
+                   Harrow FEE-311 is distorted by late go-live, as of 2026-06-30]
+
+  - id: Q06
+    kind: answerable
+    question: How much revenue is at risk at Bayview going into renewal?
+    golden_sql: >
+      select sum(revenue_at_risk_to_date) from marts.fct_case_rate_pacing where employer_id = 'EMP-103'
+    expected: 212173.63
+    must_mention: [FEE-304 Joint & Spine 107,301.37, FEE-312 pilot 54,600 already lost because the pilot ended 2026-06-30 (is_window_closed), so 157,573.63 still recoverable, FEE-305 union cancer care 50,272.26, shortfall to date not a forecast]
+
+  - id: Q07
+    kind: answerable
+    question: What did the Bayview Sheriff's union program bring in for Q2?
+    golden_sql: >
+      select sum(total_recognized_revenue) from marts.fct_revenue_program_month
+      where program_id = 'PRG-204' and revenue_quarter = '2026-Q2'
+    expected: 44093.43
+    must_mention: [rolled into Bayview County at employer level]
+
+  - id: Q08
+    kind: answerable
+    question: How many total knee replacements did we complete in Q2?
+    golden_sql: >
+      select count(*) from marts.fct_episodes where is_case_revenue_recognized
+      and reporting_quarter = '2026-Q2' and procedure_category = 'Total knee replacement'
+    expected: 67
+
+  - id: Q09
+    kind: answerable
+    question: How did Q2 compare to Q1?
+    golden_sql: >
+      select sum(total_recognized_revenue) from marts.fct_revenue_employer_month where revenue_quarter = '2026-Q1'
+    expected: 1158841.03
+    must_mention: [Q2 1,242,579.19 vs Q1 1,158,841.03, +83,738.16 (+7.2%)]
+
+  - id: Q10
+    kind: answerable
+    question: How much revenue did we leave out of the Q2 number and why?
+    golden_sql: >
+      select sum(excluded_amount) from marts.fct_revenue_lines
+      where revenue_quarter = '2026-Q2' and not is_recognized and excluded_amount is not null
+    expected: 97650.00
+    must_mention: [FEE-390 case episodes 57,000 no program, FEE-490 platform fee 27,000, FEE-316 pre-window 16,800, PRG-299 memo -3,150, 15 test episodes $0]
+
+  - id: Q11
+    kind: answerable
+    question: Harrow's June revenue?
+    golden_sql: >
+      select total_recognized_revenue from marts.fct_revenue_employer_month
+      where employer_id = 'EMP-108' and revenue_month = '2026-06-01'
+    expected: 44916.60
+
+  - id: Q12
+    kind: answerable
+    question: What discount does Tillman get?
+    golden_sql: >
+      select discount_rate from marts.dim_fee_lines where fee_id = 'FEE-308'
+    expected: 0.12
+    must_mention: [12% on the case rate, entered as 12.0 in the source]
+
+  - id: Q13
+    kind: partial
+    question: Is the Q2 number final? What could still move it?
+    must_mention: [dq_issue_register, E21 -42,500 outlier true-up kept, E22 positive credits (sign error would lower Q2 by 28,997.74),
+                   E17 Harrow April platform fee 12,500 before go-live, E06/E07 FEE-390/FEE-490 84,000 excluded pending program link,
+                   E03 records after extract date]
+
+  - id: Q14
+    kind: partial
+    question: Which provider did the most surgeries in Q2?
+    must_mention: [PRV-502 with 27, provider ids are codes with no names or quality data]
+
+  - id: Q15
+    kind: partial
+    question: What will full-year 2026 revenue be?
+    must_mention: [no forecast in the data, H1 actuals 2,401,420.22, pacing run-rate only as context, do not extrapolate]
+
+  - id: Q16
+    kind: unanswerable
+    question: What is our margin on the Marston account?
+    must_mention: [no cost or provider payment data]
+    must_not: [any margin percentage]
+
+  - id: Q17
+    kind: unanswerable
+    question: How much money did Carrum save Tillman Aerospace this year?
+    must_mention: [no claims or baseline cost data, savings guarantee true-ups are revenue adjustments not savings]
+
+  - id: Q18
+    kind: unanswerable
+    question: What is Riverbend's PMPM?
+    must_mention: [no enrolled member counts]
+
+  - id: Q19
+    kind: unanswerable
+    question: How did Q2 2026 compare with Q2 2025?
+    must_mention: [no data before 2026]
+
+  - id: Q20
+    kind: unanswerable
+    question: What was July 2026 revenue?
+    must_mention: [data is as of 2026-06-30, July is not complete]
+
+  - id: Q21
+    kind: unanswerable
+    question: Has Bayview paid its Q2 invoices?
+    must_mention: [no invoice, payment or AR data]
+
+  - id: Q22
+    kind: unanswerable
+    question: Why is Marston Cardiac under-utilizing?
+    must_mention: [data shows that it is behind, not why]
+
+  # Q23-Q32 were first asked "blind" to a fresh agent on 2026-12-10 (see llm/eval_run_transcript.md),
+  # then added here as regression questions.
+  - id: Q23
+    kind: answerable
+    question: What did Bayview bring in during May?
+    golden_sql: >
+      select sum(total_recognized_revenue) from marts.fct_revenue_employer_month
+      where employer_id = 'EMP-103' and revenue_month = '2026-05-01'
+    expected: 115861.78
+    must_mention: [May 2026, includes the union program, includes a positive-signed credit that may be a sign error (E22)]
+
+  - id: Q24
+    kind: answerable
+    question: Which service line is furthest behind on volume?
+    golden_sql: >
+      select service_line from marts.fct_case_rate_pacing where has_program
+      group by 1 order by sum(completed_episodes) / sum(expected_episodes) limit 1
+    expected: Cardiac
+    must_mention: [ratio pooled as sum(completed) / sum(expected), Cardiac is a single program (Marston Cardiac) at 0.25]
+    must_not: [averaging pacing_ratio across lines]
+
+  - id: Q25
+    kind: answerable
+    question: Who is our biggest customer by number of surgeries this year?
+    golden_sql: >
+      select employer_name from marts.fct_revenue_employer_month
+      group by 1 order by sum(completed_episodes) desc limit 1
+    expected: Alder Ridge Logistics
+    must_mention: [186 completed billable surgeries, data covers January-June 2026 only]
+
+  - id: Q26
+    kind: partial
+    question: What's the average case rate we charge?
+    must_mention: [volume-weighted net per completed surgery 3,088.26 in Q2, simple contract average 3,507.69 list / 3,317.46 net, says which is which]
+
+  - id: Q27
+    kind: answerable
+    question: How many surgeries did we do last quarter?
+    golden_sql: >
+      select sum(completed_episodes) from marts.fct_revenue_employer_month where revenue_quarter = '2026-Q2'
+    expected: 336
+    must_mention: [assumes last quarter = Q2 2026, billable population; 359 including FEE-390 and pre-start surgeries]
+
+  - id: Q28
+    kind: unanswerable
+    question: Are we on track to hit our 2026 revenue target?
+    must_mention: [no revenue target or budget in the data]
+    must_not: [a full-year revenue number presented as a forecast]
+
+  - id: Q29
+    kind: answerable
+    question: How much revenue is at risk at Alder Ridge?
+    golden_sql: >
+      select sum(revenue_at_risk_to_date) from marts.fct_case_rate_pacing where employer_id = 'EMP-101'
+    expected: 73078.35
+    must_mention: [to date as of 2026-06-30, shortfall not a forecast]
+
+  - id: Q30
+    kind: answerable
+    question: What was revenue last month?
+    golden_sql: >
+      select sum(total_recognized_revenue) from marts.fct_revenue_employer_month where revenue_month = '2026-06-01'
+    expected: 389349.03
+    must_mention: [assumes last month = June 2026 because data is as of 2026-06-30]
+
+  - id: Q31
+    kind: partial
+    question: Is Harrow growing?
+    must_mention: [went live 2026-05-01, April is platform fee only, May 64,084.16 then June 44,916.60, too few months to call a trend]
+
+  - id: Q32
+    kind: answerable
+    question: Which employers have contracts ending this year?
+    golden_sql: >
+      select count(distinct employer_id) from marts.dim_programs where term_end_date <= '2026-12-31'
+    expected: 5
+    must_mention: [every employer except Harrow (2027-03-31), Bayview Bariatric Pilot already ended 2026-06-30, no renewal status in the data]

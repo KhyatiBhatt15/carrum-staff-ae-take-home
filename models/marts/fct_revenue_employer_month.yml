@@ -1,0 +1,82 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: fct_revenue_employer_month
+  description: 'CFO-level recognized revenue. GRAIN: one row per employer per revenue month (employer_id, revenue_month).
+    Employer = ultimate parent Salesforce account, so subsidiaries, unions and duplicate accounts are rolled into
+    one line. Recognized revenue only; excluded items are in fct_revenue_lines (is_recognized = false). Months with
+    no recognized activity for an employer have no row. Complete actuals exist for 2026-01..2026-06 only. Use this
+    table for "revenue by employer / by month / for Q2".
+
+    '
+  config:
+    group: finance_revenue
+    access: public
+    contract:
+      enforced: true
+  data_tests:
+  - dbt_utils_free_unique_combination:
+      arguments:
+        columns:
+        - employer_id
+        - revenue_month
+  columns:
+  - name: employer_id
+    data_type: varchar
+    description: Ultimate parent Salesforce account id (e.g. EMP-101).
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_employers')
+          field: employer_id
+  - name: employer_name
+    data_type: varchar
+    description: Employer display name (the parent account's name).
+  - name: revenue_month
+    data_type: date
+    description: First day of the month. For case revenue this is the month the surgery occurred.
+    data_tests:
+    - not_null
+  - name: revenue_quarter
+    data_type: varchar
+    description: Calendar quarter label, e.g. '2026-Q2' (April-June 2026).
+  - name: program_count
+    data_type: integer
+    description: Programs contributing recognized revenue in the month.
+  - name: completed_episodes
+    data_type: integer
+    description: Episodes currently COMPLETED with recognized case revenue in the month.
+  - name: case_revenue_gross
+    data_type: decimal(18,2)
+    description: Sum of fee-line case rates for recognized completed episodes, before discount.
+  - name: case_revenue_discount
+    data_type: decimal(18,2)
+    description: Contract discount on case revenue (positive number, subtracted).
+  - name: case_revenue_net
+    data_type: decimal(18,2)
+    description: Case revenue after discount = gross - discount.
+  - name: platform_fee_gross
+    data_type: decimal(18,2)
+    description: Monthly platform fees before discount.
+  - name: platform_fee_discount
+    data_type: decimal(18,2)
+    description: Contract discount on platform fees.
+  - name: platform_fee_net
+    data_type: decimal(18,2)
+    description: Platform fees after discount.
+  - name: adjustments
+    data_type: decimal(18,2)
+    description: NetSuite adjustments for the employer's programs in this billing month, as posted. Negative reduces
+      revenue.
+  - name: total_recognized_revenue
+    data_type: decimal(18,2)
+    description: case_revenue_net + platform_fee_net + adjustments. THE revenue number.
+    data_tests:
+    - not_null
+

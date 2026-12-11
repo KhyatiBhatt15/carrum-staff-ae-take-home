@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: int_episodes__fee_attribution
+    description: '{{ doc("int_episodes__fee_attribution") }}'
+    config:
+      group: finance_revenue
+      access: protected
+    columns:
+      - name: episode_id
+        data_tests: [unique, not_null]
+      - name: attribution_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['attributed', 'remapped_from_platform_fee_line', 'excluded_test_record',
+                         'excluded_unknown_fee_line', 'excluded_platform_fee_line_unresolvable',
+                         'excluded_fee_line_without_program', 'excluded_no_reporting_date',
+                         'excluded_outside_fee_window']
+

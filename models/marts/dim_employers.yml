@@ -1,0 +1,41 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: dim_employers
+  description: 'GRAIN: one row per employer (ultimate parent Salesforce account). Lists which Salesforce accounts
+    were rolled into each employer.
+
+    '
+  config:
+    group: data_platform
+    access: public
+  columns:
+  - name: employer_id
+    data_tests:
+    - unique
+    - not_null
+    description: Ultimate parent Salesforce account id (the employer). Join key to dim_employers.
+  - name: employer_name
+    data_tests:
+    - not_null
+    description: Employer display name (ultimate parent account name). One employer = one line.
+  - name: industry
+    description: Employer industry (from the parent account).
+  - name: funding_type
+    description: Self-funded | Level-funded.
+  - name: salesforce_account_count
+    description: Number of Salesforce accounts rolled into this employer.
+  - name: salesforce_account_ids
+    description: Comma-separated account ids rolled into this employer.
+  - name: salesforce_account_names
+    description: Names of the rolled-up accounts, ' | ' separated.
+  - name: has_orphan_parent_reference
+    description: An account in this employer points to a parent not in Salesforce (EMP-108 -> EMP-150).
+  - name: has_duplicate_named_account
+    description: A child account has the same normalized name as the employer (duplicate record, e.g. EMP-102).
+

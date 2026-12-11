@@ -1,0 +1,14 @@
+question_topic,answerable,explanation
+"Margin, cost, profit, provider payments, or what Carrum pays Centers of Excellence",no,"No cost or provider-payment data in any source. Only Carrum revenue (case rates, platform fees, adjustments) exists."
+Savings delivered to employers / ROI / claims cost avoided,no,"No claims or baseline cost data. 'savings guarantee true-up' memos are revenue adjustments, not a savings measure."
+"Clinical quality, outcomes, complications, readmissions, patient satisfaction",no,Only episode status changes exist; no clinical data.
+"Member demographics, eligibility, enrollment, PMPM or per-member rates",no,"member_id is a synthetic token; no eligibility/enrolled-member counts, so no PMPM or penetration rate."
+"Cash collected, invoices sent, accounts receivable, payment status",no,"No invoice or payment data. Revenue here is recognized revenue by surgery month, not billing or cash. invoice_month is an upstream field, not an invoice record."
+Any period before 2026-01-01,no,All fee lines and episodes start in 2026. No 2025 data to compare against (no YoY).
+Revenue or episodes after 2026-06-30 (Q3 2026 onward),partial,Extract is as of 2026-06-30. Some records are dated July-August 2026 (dq E03) but July+ months are incomplete; do not report Q3 revenue. Platform-fee rows exist for future months only because contracts are effective; they are not actuals.
+"Renewal dates, renewal likelihood, contract value beyond the fee schedule, pipeline",partial,Only term_end_date (dim_programs) and fee-line effective dates exist. No renewal or CRM opportunity data.
+Forecast of full-year revenue,partial,Only the run-rate extrapolation in fct_case_rate_pacing (projected_full_term_*). There is no approved forecast.
+"Provider / Center of Excellence names, locations, or performance",partial,"provider_id is an opaque code (PRV-501..518); no names, locations or quality data. Episode counts by provider_id are possible."
+Why an employer is under-utilizing,no,"Data shows THAT a line is behind projection, not WHY (no referral funnel reasons, no member outreach data)."
+"Revenue for the excluded items (FEE-390 episodes, FEE-490 platform fee, PRG-299 memo)",partial,Amounts are known (fct_revenue_lines where is_recognized = false) but they cannot be attributed to any employer until the contract/program link is fixed upstream.
+TPA performance or TPA-level billing,partial,"tpa_name exists on dim_programs, so revenue can be grouped by TPA, but there is no TPA billing or claims data."

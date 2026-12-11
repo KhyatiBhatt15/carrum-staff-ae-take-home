@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_salesforce__programs
+    description: "Grain: one row per Salesforce program."
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: program_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_salesforce__accounts'), field: account_id}
+      - name: go_live_date
+        data_tests: [not_null]
+

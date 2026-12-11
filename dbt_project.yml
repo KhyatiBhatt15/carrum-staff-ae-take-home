@@ -1,0 +1,51 @@
+name: carrum_revenue
+version: "1.0.0"
+config-version: 2
+profile: carrum
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Pacing and "elapsed share of contract" are measured as of this date.
+  as_of_date: "2026-06-30"
+  # Date the care-platform extract was taken. Rows stamped after it are flagged.
+  extract_date: "2026-06-30"
+  # Optional point-in-time cutoff for episode status (timestamp string).
+  # null = use the most recent record in the extract (the business rule).
+  # Example: --vars '{status_knowledge_cutoff: "2026-06-30 23:59:59"}'
+  status_knowledge_cutoff: null
+  # Fee lines whose expected-to-date episodes fall below this are flagged low-volume.
+  low_volume_expected_threshold: 10
+  # Quarter used to size revenue impacts in marts.dq_issue_register.
+  dq_impact_quarter: "2026-Q2"
+
+models:
+  carrum_revenue:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +schema: staging
+      +materialized: table   # tables, not views: the .duckdb file must work without the CSVs (see README)
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+    meta:
+      +schema: meta
+      +materialized: table
+
+seeds:
+  carrum_revenue:
+    +schema: meta
+    +persist_docs:
+      relation: true
+      columns: true

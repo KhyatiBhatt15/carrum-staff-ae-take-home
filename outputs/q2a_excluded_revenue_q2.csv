@@ -1,0 +1,6 @@
+revenue_component,exclusion_reason,source_fee_id,source_program_id,line_items,excluded_net_amount
+adjustment,excluded_unknown_program,,PRG-299,1,-3150.00
+case_rate,excluded_fee_line_without_program,FEE-390,,19,57000.00
+case_rate,excluded_outside_fee_window,FEE-316,PRG-208,4,16800.00
+case_rate,excluded_test_record,FEE-999,,15,
+platform_fee,excluded_fee_line_without_program,FEE-490,,3,27000.00

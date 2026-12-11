@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: int_platform_fees__monthly
+    description: "Grain: one row per platform-fee line per effective calendar month."
+    config:
+      group: finance_revenue
+      access: private
+    columns:
+      - name: platform_fee_month_id
+        data_tests: [unique, not_null]
+

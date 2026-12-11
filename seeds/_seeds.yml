@@ -1,0 +1,95 @@
+version: 2
+# Seeds are small reference tables written by hand, loaded into the meta schema. Every column is
+# described because the meta tables are read by people and by LLMs (descriptions are persisted
+# into the DuckDB catalog).
+seeds:
+  - name: dq_issue_catalog
+    description: >
+      Hand-written text for each data-quality issue (what, how detected, treatment, owner of the fix).
+      The computed counts and dollar impacts are NOT here: query marts.dq_issue_register, which joins
+      this text to numbers calculated from the data.
+    config:
+      column_types: {issue_code: varchar}
+    columns:
+      - name: issue_code
+        description: Issue id, E01 to E24. Joins to marts.dq_issue_register.issue_code.
+        data_tests: [unique, not_null]
+      - name: source_system
+        description: Source extract where the issue originates (salesforce, contracts, care_platform, netsuite, or two joined with " / ").
+      - name: issue
+        description: What is wrong, in plain words, with example ids.
+      - name: detection
+        description: The check or SQL logic that found the issue.
+      - name: treatment
+        description: >
+          How the model handles it. Prefix gives the type: fixed_in_model, excluded (kept as an excluded
+          revenue line), flagged_kept (left as-is and flagged), decided (a business-rule decision),
+          assumed (an assumption), informational (no effect on numbers).
+      - name: affects
+        description: Which answer it can move (2a revenue, 2b pacing) and where.
+      - name: dbt_test
+        description: The dbt test(s) that now catch the issue, with severity in brackets. "none" if no test.
+      - name: test_severity
+        description: Severity of that test - error (fails the build), warn (visible, does not fail), a combination, or n/a.
+      - name: fix_belongs
+        description: Where the real fix should happen - upstream (source system), model (dbt), or a business decision.
+
+  - name: meta_metric_definitions
+    description: >
+      GRAIN: one row per metric. Canonical metric definitions and the exact mart column to query.
+      An LLM answering a metric question should use these definitions verbatim.
+    columns:
+      - name: metric_key
+        description: Short metric id (e.g. recognized_revenue, pacing_ratio). Usually matches the mart column name.
+        data_tests: [unique, not_null]
+      - name: metric_name
+        description: Human-readable metric name.
+      - name: definition
+        description: The canonical definition, including the business rule and which records count. Quote it, do not paraphrase it.
+      - name: where_to_query
+        description: Schema.table.column to read for this metric, with the grain of each option.
+      - name: unit
+        description: Unit of the metric - USD, episodes or ratio.
+      - name: definition_owner
+        description: Who owns the definition and must approve changes to it.
+      - name: notes
+        description: Exclusions, caveats and related columns. Mention these when they affect the answer.
+
+  - name: meta_known_limitations
+    description: >
+      GRAIN: one row per question topic the data cannot (or can only partly) answer, and why.
+      If a question matches answerable = 'no', say the data cannot answer it.
+    columns:
+      - name: question_topic
+        description: The kind of question (e.g. margin or cost; savings or ROI; any period before 2026-01-01; a full-year forecast).
+        data_tests: [unique, not_null]
+      - name: answerable
+        description: >
+          'no' = the data cannot answer this; say so and do not estimate. 'partial' = answer only the
+          part the data supports and state what is missing.
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['no', 'partial']}
+      - name: explanation
+        description: Why the data cannot answer it (which data is missing). Use it as the reason in the answer.
+
+  - name: approved_revenue_baseline
+    description: >
+      Locked recognized revenue per employer per month (2026-01 to 2026-06, 33 rows). Generated from
+      this build on 2026-12-10 and PENDING Controller sign-off: it has not been approved by Finance.
+      It locks today's figures so that any later change to them shows up in review. Changing a
+      locked number requires changing this file in the same PR (see
+      tests/assert_closed_period_revenue_matches_baseline.sql). This is a change-control reference,
+      not a data source: for revenue questions query marts.fct_revenue_employer_month.
+    config:
+      column_types:
+        employer_id: varchar
+        revenue_month: date
+        approved_total_recognized_revenue: decimal(18,2)
+    columns:
+      - name: employer_id
+        description: Ultimate parent employer id, as in marts.fct_revenue_employer_month.
+      - name: revenue_month
+        description: First day of the locked revenue month.
+      - name: approved_total_recognized_revenue
+        description: Recognized revenue (USD) locked for that employer and month (pending Finance sign-off, despite the column name). The build fails if the model's number differs.

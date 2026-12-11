@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: int_accounts__employer_rollup
+    description: >
+      Grain: one row per Salesforce account, resolved to its top-level parent (employer) by walking
+      the hierarchy top-down (the DuckDB equivalent of Oracle CONNECT BY / CONNECT_BY_ROOT).
+      Coverage is guarded by tests/assert_every_account_reaches_an_employer.sql.
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: employer_id
+        description: Top-level parent account id (the root of the account's tree). Accounts whose parent is missing from the extract are their own employer.
+        data_tests: [not_null]
+      - name: hierarchy_level
+        description: 1 = the employer itself, 2 = a direct child (e.g. the Bayview union), and so on.
+        data_tests: [not_null]
+      - name: hierarchy_path
+        description: The chain from employer down to this account, e.g. /EMP-103/EMP-104.
+      - name: has_orphan_parent_reference
+        description: True when parent_account_id points to an account not in the extract (EMP-108 -> EMP-150). Such accounts are their own employer.

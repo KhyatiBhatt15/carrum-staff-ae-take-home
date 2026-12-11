@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: stg_salesforce__accounts
+    description: "Grain: one row per Salesforce account. Trimmed; blank parent -> null."
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: parent_account_id
+        description: Parent account. Equal to account_id for top-level accounts. EMP-108 points to EMP-150, which is not in the extract.
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_salesforce__accounts'), field: account_id}
+              config: {severity: warn}
+

@@ -1,0 +1,85 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: fct_case_rate_pacing
+  description: '{{ doc("fct_case_rate_pacing") }}'
+  config:
+    group: client_success
+    access: public
+  columns:
+  - name: fee_id
+    data_tests:
+    - unique
+    - not_null
+    description: Contract fee line id (e.g. FEE-301).
+  - name: program_id
+    description: Program of the fee line (null for FEE-390).
+  - name: program_name
+    description: Salesforce program name.
+  - name: service_line
+    description: Orthopedics & Spine | Bariatric | Oncology | Cardiac.
+  - name: employer_id
+    description: Ultimate parent employer.
+  - name: employer_name
+    description: Employer display name (ultimate parent account name). One employer = one line.
+  - name: has_program
+    description: False for fee lines with no program (cannot be escalated to anyone).
+  - name: as_of_date
+    description: Date pacing is measured at.
+  - name: effective_start
+    description: First day the fee line is in effect.
+  - name: effective_end
+    description: Last day the fee line is in effect.
+  - name: effective_days
+    description: Days in the fee line's effective window (inclusive).
+  - name: elapsed_days
+    description: Days of the window elapsed through as_of_date (inclusive), clamped to [0, effective_days].
+  - name: elapsed_share
+    description: elapsed_days / effective_days.
+  - name: rate
+    description: 'Case rate before discount, per completed episode (this table holds CASE_RATE lines only).'
+  - name: discount_rate
+    description: Normalized contract discount as a fraction (0.10 = 10%).
+  - name: net_rate
+    description: Case rate after discount.
+  - name: projected_episodes
+    description: Contracted projection over the FULL effective window.
+  - name: completed_episodes
+    description: Episodes currently COMPLETED on this line, inside the window, on/before as_of_date.
+  - name: expected_episodes
+    description: projected_episodes x elapsed_share.
+  - name: episode_shortfall
+    description: expected_episodes - completed_episodes (negative = ahead of projection).
+  - name: pacing_ratio
+    description: completed_episodes / expected_episodes. 1.0 = on projection; 0.5 = half the expected volume.
+    data_tests:
+    - not_null
+  - name: revenue_at_risk_to_date
+    description: 'max(shortfall, 0) x net_rate. Case revenue not earned to date versus projection if never made up. If is_window_closed, the line has ended and this amount is already lost (final), not "at risk".'
+  - name: projected_full_term_episodes_at_current_pace
+    description: completed_episodes / elapsed_share. Run-rate extrapolation, not a forecast.
+  - name: projected_full_term_revenue_shortfall
+    description: (projected_episodes - full-term episodes at current pace) x net_rate, floored at 0.
+  - name: program_go_live_date
+    description: Salesforce go-live. FEE-311 started 2026-04-01 but the program went live 2026-05-01.
+  - name: starts_before_program_go_live
+    description: Fee line starts before the program went live (FEE-311, FEE-405).
+  - name: expected_episodes_since_go_live
+    description: Expected episodes counting only days the program was live.
+  - name: pacing_ratio_since_go_live
+    description: completed / expected_episodes_since_go_live. Context only; the business rule is pacing_ratio.
+  - name: is_low_volume
+    description: expected_episodes below var low_volume_expected_threshold (10). Ratios are noisy.
+  - name: is_window_closed
+    description: 'true when effective_end is on or before as_of_date: the fee line has ended, so its shortfall and revenue_at_risk_to_date are final (lost), not recoverable. Example: FEE-312 Bayview Bariatric Pilot ended 2026-06-30.'
+    data_tests: [not_null]
+  - name: pacing_status
+    description: behind (< 0.75) | watch (0.75-0.90) | on_track (>= 0.90) | not_started.
+  - name: pacing_rank_worst_first
+    description: 1 = worst pacing_ratio among fee lines with a program.
+

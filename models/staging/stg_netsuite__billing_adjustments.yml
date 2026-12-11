@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: stg_netsuite__billing_adjustments
+    description: "Grain: one row per raw NetSuite adjustment row (1:1 with source, duplicates included)."
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: memo_id
+        data_tests: [not_null]
+      - name: program_id
+        description: PRG-299 does not exist in Salesforce.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_salesforce__programs'), field: program_id}
+              config: {severity: warn}
+      - name: billing_month
+        description: First day of the billing month, parsed from YYYY-MM / YYYY-M / MM/YYYY.
+      - name: adjustment_usd
+        data_tests: [not_null]
+

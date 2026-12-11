@@ -1,0 +1,40 @@
+version: 2
+
+models:
+  - name: stg_contracts__fee_schedule
+    description: "Grain: one row per contract fee line. discount_pct normalized to discount_rate (fraction)."
+    config:
+      group: data_platform
+      access: protected
+    columns:
+      - name: fee_id
+        data_tests: [unique, not_null]
+      - name: fee_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['CASE_RATE', 'PLATFORM_FEE']}
+      - name: program_id
+        description: Blank for FEE-390 and FEE-490 (no customer). Warn, not error - those lines are quarantined as excluded revenue.
+        data_tests:
+          - not_null:
+              config: {severity: warn}
+          - relationships:
+              arguments: {to: ref('stg_salesforce__programs'), field: program_id}
+      - name: rate
+        description: No unit in the source. Treated as per completed episode for CASE_RATE and per calendar month for PLATFORM_FEE (assumption from the brief; dq_issue_register E24).
+        data_tests: [not_null]
+      - name: discount_rate
+        description: Normalized discount as a fraction. Values > 1 in the source were whole percents and were divided by 100.
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 0.5}
+      - name: effective_start
+        data_tests: [not_null]
+      - name: effective_end
+        data_tests: [not_null]
+      - name: effective_days
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 1100}
+

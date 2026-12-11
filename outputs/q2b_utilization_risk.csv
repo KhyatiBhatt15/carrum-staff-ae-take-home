@@ -1,0 +1,15 @@
+rank_worst_first,fee_id,employer_name,program_name,service_line,as_of_date,projected_episodes,elapsed_share,completed_episodes,expected_episodes,episode_shortfall,pacing_ratio,pacing_status,net_rate,revenue_at_risk_to_date,projected_full_term_revenue_shortfall,pacing_ratio_since_go_live,is_low_volume,is_window_closed,effective_end
+1,FEE-307,Marston Grocery Co.,Marston Cardiac,Cardiac,2026-06-30,40,0.496,5,19.84,14.84,0.2521,behind,4560.00,67650.41,136422.10,0.2521,false,false,2026-12-31
+2,FEE-312,Bayview County Employees Trust,Bayview Bariatric Pilot,Bariatric,2026-06-30,30,1.0,9,30.0,21.0,0.3,behind,2600.00,54600.00,54600.00,0.3,false,true,2026-06-30
+3,FEE-303,Alder Ridge Logistics,Alder Ridge Bariatric,Bariatric,2026-06-30,70,0.496,19,34.71,15.71,0.5474,behind,2660.00,41794.79,84282.32,0.5474,false,false,2026-12-31
+4,FEE-311,Harrow Hospitality Group,Harrow MSK Surgery,Orthopedics & Spine,2026-06-30,160,0.249,24,39.89,15.89,0.6016,behind,3300.00,52438.36,210329.67,0.8975,false,false,2027-03-31
+5,FEE-305,Bayview County Employees Trust,Bayview Union Cancer Care,Oncology,2026-06-30,60,0.496,19,29.75,10.75,0.6386,behind,4675.00,50272.26,101377.76,0.6386,false,false,2026-12-31
+6,FEE-316,Riverbend Unified School District,Riverbend MSK Surgery,Orthopedics & Spine,2026-06-30,40,0.14,4,5.61,1.61,0.7133,behind,4200.00,6751.40,48160.00,0.7133,true,false,2026-12-31
+7,FEE-310,Riverbend Unified School District,Riverbend Bariatric,Bariatric,2026-06-30,50,0.496,18,24.79,6.79,0.726,behind,2160.00,14676.16,29595.58,0.726,false,false,2026-12-31
+8,FEE-304,Bayview County Employees Trust,Bayview Joint & Spine,Orthopedics & Spine,2026-06-30,300,0.496,113,148.77,35.77,0.7596,watch,3000.00,107301.37,216381.22,0.7596,false,false,2026-12-31
+9,FEE-302,Alder Ridge Logistics,Alder Ridge MSK Surgery,Orthopedics & Spine,2026-06-30,90,0.496,37,44.63,7.63,0.829,watch,4100.00,31283.56,63085.64,0.829,false,false,2026-12-31
+9,FEE-308,Tillman Aerospace,Tillman Surgery Program,Orthopedics & Spine,2026-06-30,180,0.496,74,89.26,15.26,0.829,watch,2992.00,45658.74,92074.25,0.829,false,false,2026-12-31
+11,FEE-309,Riverbend Unified School District,Riverbend MSK Surgery,Orthopedics & Spine,2026-06-30,150,0.496,67,74.38,7.38,0.9007,on_track,3100.00,22889.04,46157.46,0.9007,false,false,2026-12-31
+12,FEE-301,Alder Ridge Logistics,Alder Ridge MSK Surgery,Orthopedics & Spine,2026-06-30,260,0.496,130,128.93,-1.07,1.0083,on_track,2880.00,0.00,0.00,1.0083,false,false,2026-12-31
+13,FEE-306,Marston Grocery Co.,Marston MSK Surgery,Orthopedics & Spine,2026-06-30,220,0.496,131,109.1,-21.9,1.2008,on_track,2900.00,0.00,0.00,1.2008,false,false,2026-12-31
+,FEE-390,,,,2026-06-30,80,0.496,39,39.67,0.67,0.9831,on_track,3000.00,2013.70,4060.77,0.9831,false,false,2026-12-31

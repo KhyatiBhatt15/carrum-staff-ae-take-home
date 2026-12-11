@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: int_episode_events__deduped
+    description: "Grain: one row per episode status change, keyed by (episode_id, record_updated_at). Exact duplicate raw rows are removed."
+    config:
+      group: data_platform
+      access: protected
+    data_tests:
+      # The natural key. An episode can have one record per moment. Two different records for the
+      # same episode at the same timestamp (a different status, surgery_date, fee_id...) would make
+      # "current status = most recent record" ambiguous and could move the episode's reporting
+      # month or price. ERROR, not warn: that ambiguity can change recognized revenue.
+      # None exist today. Exact duplicates are removed before this test, so it only fires on conflicts.
+      - dbt_utils_free_unique_combination:
+          arguments:
+            columns: [episode_id, record_updated_at]
+    columns:
+      - name: episode_event_hash
+        description: md5 of all raw columns. Identical hash = exact duplicate row (removed).
+        data_tests: [unique, not_null]
+      - name: source_row_count
+        description: How many identical raw rows collapsed into this one.

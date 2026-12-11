@@ -1,0 +1,51 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: dq_issue_register
+  description: 'Data-quality register. GRAIN: one row per known data issue (issue_code E01..E24). Counts and dollar
+    impacts are computed from the models at build time; impact_basis explains what each dollar figure means. Use
+    for "what''s wrong with the data / how reliable is X".
+
+    '
+  config:
+    group: data_platform
+    access: public
+  columns:
+  - name: issue_code
+    data_tests:
+    - unique
+    - not_null
+    description: Stable issue id (E01..E24).
+  - name: source_system
+    description: System the problem originates in.
+  - name: issue
+    description: What the problem is.
+  - name: detection
+    description: How it was detected.
+  - name: records_affected
+    description: Rows/episodes/memos/accounts affected (unit depends on the issue; see issue text).
+  - name: q2_revenue_impact_usd
+    description: Dollar effect on the impact quarter (see impact_basis for direction and meaning).
+  - name: impact_basis
+    description: Exactly what q2_revenue_impact_usd measures.
+  - name: pacing_impact
+    description: 'How the issue moves 2b (case-rate pacing): completed-episode counts, pacing ratios or revenue at risk, with live numbers. "None" = it does not change pacing.'
+    data_tests: [not_null]
+  - name: treatment
+    description: fixed_in_model | excluded | flagged_kept | decided | informational.
+  - name: affects
+    description: Which answers (2a revenue, 2b pacing, counts) it can move.
+  - name: dbt_test
+    description: Test that now catches the issue.
+  - name: test_severity
+    description: error = fails dbt build; warn = reported, build continues.
+  - name: fix_belongs
+    description: Where the real fix belongs (upstream system or model).
+  - name: impact_quarter
+    description: Quarter q2_revenue_impact_usd is measured on.
+

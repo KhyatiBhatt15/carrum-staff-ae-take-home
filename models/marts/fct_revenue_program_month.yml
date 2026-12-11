@@ -1,0 +1,64 @@
+# Marts are the ONLY layer answer queries (and LLMs) should read.
+# All money is USD. "Recognized revenue" = case_revenue_net + platform_fee_net + adjustments.
+# Every column of every mart is described here; descriptions are persisted into the DuckDB
+# catalog (persist_docs) so they are readable with: select * from duckdb_columns()
+
+version: 2
+
+models:
+- name: fct_revenue_program_month
+  description: 'GRAIN: one row per program per revenue month (program_id, revenue_month). Same components and definitions
+    as fct_revenue_employer_month, one level below. Recognized revenue only.
+
+    '
+  config:
+    group: finance_revenue
+    access: public
+  data_tests:
+  - dbt_utils_free_unique_combination:
+      arguments:
+        columns:
+        - program_id
+        - revenue_month
+  columns:
+  - name: program_id
+    description: Salesforce program id.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_programs')
+          field: program_id
+  - name: program_name
+    description: Salesforce program name.
+  - name: employer_id
+    description: Ultimate parent employer of the program.
+    data_tests:
+    - not_null
+  - name: employer_name
+    description: Employer display name (ultimate parent account name). One employer = one line.
+  - name: revenue_month
+    description: First day of the revenue month.
+    data_tests:
+    - not_null
+  - name: revenue_quarter
+    description: Calendar quarter label, e.g. '2026-Q2'.
+  - name: completed_episodes
+    description: Recognized completed episodes in the month.
+  - name: case_revenue_gross
+    description: Case rate if COMPLETED (recognized or not), before discount; 0 otherwise.
+  - name: case_revenue_discount
+    description: Discount on case revenue (positive number).
+  - name: case_revenue_net
+    description: Case revenue after discount.
+  - name: platform_fee_gross
+    description: Platform fees before discount.
+  - name: platform_fee_discount
+    description: Discount on platform fees.
+  - name: platform_fee_net
+    description: Platform fee after discount.
+  - name: adjustments
+    description: NetSuite adjustments as posted.
+  - name: total_recognized_revenue
+    description: case_revenue_net + platform_fee_net + adjustments.
+
